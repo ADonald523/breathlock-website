@@ -1,25 +1,33 @@
 "use client"
 
-import { useState } from "react"
-import { MapPin, Mail, Building2, TrendingUp } from "lucide-react"
+import { useState, useEffect, useRef } from "react"
+import { Mail, Building2, TrendingUp } from "lucide-react"
 
-const profileOptions = [
-  { value: "particulier", label: "Particulier" },
-  { value: "oem", label: "Constructeur OEM" },
-  { value: "concessionnaire", label: "Concessionnaire" },
-  { value: "investisseur", label: "Investisseur" },
-  { value: "presse", label: "Presse / Média" },
-  { value: "gouvernement", label: "Gouvernement / Collectivité" },
-  { value: "livraison", label: "Entreprise de livraison" },
-]
+function useScrollAnimation() {
+  const [isVisible, setIsVisible] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true)
+        }
+      },
+      { threshold: 0.1 }
+    )
+
+    if (ref.current) {
+      observer.observe(ref.current)
+    }
+
+    return () => observer.disconnect()
+  }, [])
+
+  return { ref, isVisible }
+}
 
 const contactCards = [
-  {
-    icon: MapPin,
-    title: "Siège social",
-    details: ["BreathLock SAS", "Paris, Île-de-France", "France"],
-    color: "#185FA5",
-  },
   {
     icon: Mail,
     title: "Contact général",
@@ -29,13 +37,13 @@ const contactCards = [
   {
     icon: Building2,
     title: "Partenariats OEM",
-    details: ["partenaires@breathlock.fr", "Constructeurs & Flottes"],
-    color: "#00B4D8",
+    details: ["Constructeurs & Flottes", "Appels d'offres publics"],
+    color: "#185FA5",
   },
   {
     icon: TrendingUp,
     title: "Investisseurs",
-    details: ["invest@breathlock.fr", "Série A en préparation"],
+    details: ["Opportunités d'investissement", "Série A en préparation"],
     color: "#F39C12",
   },
 ]
@@ -44,12 +52,15 @@ export default function Contact() {
   const [formData, setFormData] = useState({
     nom: "",
     email: "",
-    profil: "",
+    entreprise: "",
     message: "",
   })
   const [submitted, setSubmitted] = useState(false)
+  const headerAnim = useScrollAnimation()
+  const formAnim = useScrollAnimation()
+  const cardsAnim = useScrollAnimation()
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
 
@@ -59,19 +70,23 @@ export default function Contact() {
     setSubmitted(true)
     setTimeout(() => {
       setSubmitted(false)
-      setFormData({ nom: "", email: "", profil: "", message: "" })
+      setFormData({ nom: "", email: "", entreprise: "", message: "" })
     }, 3000)
   }
 
   return (
     <div>
       {/* Header */}
-      <section className="py-16 lg:py-24">
+      <section 
+        ref={headerAnim.ref}
+        className={`py-16 lg:py-24 transition-all duration-1000 ${
+          headerAnim.isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-4xl lg:text-5xl font-bold text-white mb-4">Contactez-nous</h1>
+          <h1 className="text-4xl lg:text-5xl font-bold text-white mb-4">Nous contacter</h1>
           <p className="text-[#9ABCDE] max-w-2xl mx-auto text-lg">
-            Vous êtes intéressé par BreathLock ? Constructeur, investisseur ou particulier, 
-            nous sommes à votre écoute.
+            Partenariats OEM, appels d&apos;offres publics, investisseurs — nous sommes à votre écoute.
           </p>
         </div>
       </section>
@@ -81,7 +96,12 @@ export default function Contact() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-2 gap-12">
             {/* Form */}
-            <div className="bg-white rounded-xl p-8">
+            <div 
+              ref={formAnim.ref}
+              className={`bg-white rounded-xl p-8 transition-all duration-1000 ${
+                formAnim.isVisible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-8"
+              }`}
+            >
               <h2 className="text-2xl font-bold text-[#0D1B2A] mb-6">Envoyez-nous un message</h2>
               
               {submitted ? (
@@ -98,7 +118,7 @@ export default function Contact() {
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div>
                     <label htmlFor="nom" className="block text-sm font-medium text-[#0D1B2A] mb-1">
-                      Nom complet
+                      Nom
                     </label>
                     <input
                       type="text"
@@ -129,24 +149,18 @@ export default function Contact() {
                   </div>
 
                   <div>
-                    <label htmlFor="profil" className="block text-sm font-medium text-[#0D1B2A] mb-1">
-                      Vous êtes
+                    <label htmlFor="entreprise" className="block text-sm font-medium text-[#0D1B2A] mb-1">
+                      Entreprise
                     </label>
-                    <select
-                      id="profil"
-                      name="profil"
-                      value={formData.profil}
+                    <input
+                      type="text"
+                      id="entreprise"
+                      name="entreprise"
+                      value={formData.entreprise}
                       onChange={handleChange}
-                      required
-                      className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#0F6E56] focus:border-transparent outline-none transition text-[#0D1B2A] bg-white"
-                    >
-                      <option value="">Sélectionnez votre profil</option>
-                      {profileOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#0F6E56] focus:border-transparent outline-none transition text-[#0D1B2A]"
+                      placeholder="Nom de votre entreprise (optionnel)"
+                    />
                   </div>
 
                   <div>
@@ -169,19 +183,24 @@ export default function Contact() {
                     type="submit"
                     className="w-full px-6 py-3 bg-[#0F6E56] text-white font-semibold rounded-lg hover:bg-[#0d5a47] transition-colors"
                   >
-                    Envoyer le message
+                    Envoyer
                   </button>
                 </form>
               )}
             </div>
 
             {/* Contact Cards */}
-            <div className="space-y-4">
+            <div 
+              ref={cardsAnim.ref}
+              className="space-y-4"
+            >
               {contactCards.map((card, index) => (
                 <div
                   key={index}
-                  className="bg-[#1E3A5F] rounded-xl p-6 border-l-4"
-                  style={{ borderLeftColor: card.color }}
+                  className={`bg-[#1E3A5F] rounded-xl p-6 border-l-4 transition-all duration-700 ${
+                    cardsAnim.isVisible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-8"
+                  }`}
+                  style={{ borderLeftColor: card.color, transitionDelay: `${index * 150}ms` }}
                 >
                   <div className="flex items-start gap-4">
                     <div
@@ -202,8 +221,27 @@ export default function Contact() {
                 </div>
               ))}
 
+              {/* Email highlight */}
+              <div className={`bg-gradient-to-r from-[#0F6E56] to-[#185FA5] rounded-xl p-6 transition-all duration-700 ${
+                cardsAnim.isVisible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-8"
+              }`}
+              style={{ transitionDelay: "450ms" }}
+              >
+                <div className="flex items-center gap-4">
+                  <Mail className="w-8 h-8 text-white" />
+                  <div>
+                    <p className="text-white/80 text-sm">Email principal</p>
+                    <p className="text-white font-bold text-xl">contact@breathlock.fr</p>
+                  </div>
+                </div>
+              </div>
+
               {/* Extra info */}
-              <div className="bg-[#0D1B2A] rounded-xl p-6 border border-[#2A4A6A]">
+              <div className={`bg-[#0D1B2A] rounded-xl p-6 border border-[#2A4A6A] transition-all duration-700 ${
+                cardsAnim.isVisible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-8"
+              }`}
+              style={{ transitionDelay: "600ms" }}
+              >
                 <h3 className="text-lg font-semibold text-white mb-3">Pourquoi nous contacter ?</h3>
                 <ul className="space-y-2 text-[#9ABCDE] text-sm">
                   <li className="flex items-center gap-2">
@@ -212,11 +250,11 @@ export default function Contact() {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 bg-[#185FA5] rounded-full" />
-                    Investir dans notre Série A
+                    Investir dans notre développement
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 bg-[#00B4D8] rounded-full" />
-                    Devenir distributeur agréé
+                    Participer à des appels d&apos;offres publics
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 bg-[#F39C12] rounded-full" />
@@ -229,17 +267,23 @@ export default function Contact() {
         </div>
       </section>
 
-      {/* Map placeholder */}
+      {/* CTA Band */}
       <section className="py-16 bg-[#1E3A5F]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-[#0D1B2A] rounded-xl p-8 text-center">
-            <MapPin className="w-12 h-12 text-[#00B4D8] mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-white mb-2">Basés en Île-de-France</h3>
-            <p className="text-[#9ABCDE] max-w-xl mx-auto">
-              Notre équipe est basée en région parisienne, au cœur de l&apos;écosystème 
-              tech et mobilité français. Rendez-vous sur demande.
-            </p>
-          </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="text-2xl lg:text-3xl font-bold text-white mb-4">
+            Prêt à rejoindre l&apos;aventure BreathLock ?
+          </h2>
+          <p className="text-[#9ABCDE] max-w-2xl mx-auto mb-6">
+            Que vous soyez constructeur, investisseur ou partenaire potentiel, 
+            nous serions ravis d&apos;échanger avec vous.
+          </p>
+          <a 
+            href="mailto:contact@breathlock.fr"
+            className="inline-flex items-center gap-2 px-8 py-3 bg-[#0F6E56] text-white font-semibold rounded-lg hover:bg-[#0d5a47] transition-colors"
+          >
+            <Mail className="w-5 h-5" />
+            contact@breathlock.fr
+          </a>
         </div>
       </section>
     </div>
